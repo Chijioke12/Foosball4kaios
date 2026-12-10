@@ -95,9 +95,9 @@ export function renderGame(canvas, match) {
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, cw, ch);
 
-  // 2. Compute scale & centered transform for the 1120x640 logical table world
-  const padX = cw < 380 ? 4 : 16;
-  const padY = ch < 320 ? 4 : 12;
+  // 2. Compute scale & centered transform for the compact 936x548 logical table world
+  const padX = cw < 420 ? 2 : 10;
+  const padY = ch < 360 ? 2 : 8;
   const scale = Math.min((cw - padX * 2) / TABLE.worldW, (ch - padY * 2) / TABLE.worldH);
   const offsetX = (cw - TABLE.worldW * scale) / 2;
   const offsetY = (ch - TABLE.worldH * scale) / 2;
@@ -250,11 +250,11 @@ function drawPitch(ctx) {
   ctx.fillText('FOOSBALL', cx, cy);
   ctx.restore();
 
-  // Crisp white soccer pitch markings
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.lineWidth = 3;
+  // Crisp white soccer pitch markings (high contrast for QVGA screens)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 3.5;
 
-  const pad = 16;
+  const pad = 12;
   const fx = pitchX + pad;
   const fy = pitchY + pad;
   const fw = pitchW - pad * 2;
@@ -356,8 +356,8 @@ function drawAbacusBeads(ctx, match) {
   const totalBeads = Math.min(7, Math.max(3, match.targetScore));
 
   const drawRail = (rx, scoredCount, fillMain, fillHi) => {
-    const railTop = frameY + 62;
-    const railBottom = frameY + frameH - 62;
+    const railTop = frameY + 46;
+    const railBottom = frameY + frameH - 46;
 
     // Metal score wire
     ctx.strokeStyle = '#e2e8f0';
@@ -407,8 +407,8 @@ function drawAbacusBeads(ctx, match) {
   };
 
   // Left rail = Blue score beads; Right rail = Red score beads
-  drawRail(frameX + 20, match.scoreBlue, '#2563eb', '#93c5fd');
-  drawRail(frameX + frameW - 20, match.scoreRed, '#dc2626', '#fca5a5');
+  drawRail(frameX + 16, match.scoreBlue, '#2563eb', '#93c5fd');
+  drawRail(frameX + frameW - 16, match.scoreRed, '#dc2626', '#fca5a5');
 }
 
 function drawKickArcs(ctx, match) {
@@ -490,9 +490,9 @@ function drawRodAndPlayers(ctx, rod) {
   const x = rod.x;
   const isBlue = rod.team === 'blue';
 
-  // Rods extend past top & bottom frame according to current offsetY!
-  const rodTopY = frameY - 58 + rod.offsetY * 0.45;
-  const rodBotY = frameY + frameH + 58 + rod.offsetY * 0.45;
+  // Rods extend subtly past top & bottom frame without shrinking the pitch
+  const rodTopY = frameY - 18 + rod.offsetY * 0.22;
+  const rodBotY = frameY + frameH + 18 + rod.offsetY * 0.22;
 
   // 1. Chrome metal rod shaft
   const rodGrad = ctx.createLinearGradient(x - 5, 0, x + 5, 0);
@@ -508,10 +508,10 @@ function drawRodAndPlayers(ctx, rod) {
   ctx.strokeRect(x - 4.5, rodTopY, 9, rodBotY - rodTopY);
 
   // 2. Copper/brass bushings where rod enters top & bottom wooden rail
-  for (const by of [frameY + 26, frameY + frameH - 26]) {
+  for (const by of [frameY + 14, frameY + frameH - 14]) {
     ctx.fillStyle = '#c26d2d';
     ctx.beginPath();
-    ctx.arc(x, by, 9, 0, Math.PI * 2);
+    ctx.arc(x, by, 8.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#2d1205';
     ctx.lineWidth = 2.2;
@@ -519,29 +519,29 @@ function drawRodAndPlayers(ctx, rod) {
 
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
-    ctx.arc(x - 2, by - 2, 2.5, 0, Math.PI * 2);
+    ctx.arc(x - 2, by - 2, 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // 3. Rubber grip handle (Blue handles at bottom, Red handles at top)
-  const handleLen = 58;
-  const handleY = isBlue ? rodBotY - 12 : rodTopY - handleLen + 12;
+  // 3. Compact rubber grip handle (Blue handles at bottom, Red handles at top)
+  const handleLen = 30;
+  const handleY = isBlue ? rodBotY - 16 : rodTopY - handleLen + 16;
 
   ctx.fillStyle = '#27272a';
-  roundRectPath(ctx, x - 9, handleY, 18, handleLen, 6);
+  roundRectPath(ctx, x - 8.5, handleY, 17, handleLen, 5);
   ctx.fill();
   ctx.strokeStyle = '#09090b';
   ctx.lineWidth = 2.4;
-  roundRectPath(ctx, x - 9, handleY, 18, handleLen, 6);
+  roundRectPath(ctx, x - 8.5, handleY, 17, handleLen, 5);
   ctx.stroke();
 
   // Grip ribs
   ctx.strokeStyle = '#52525b';
   ctx.lineWidth = 2;
-  for (let ry = handleY + 10; ry < handleY + handleLen - 6; ry += 8) {
+  for (let ry = handleY + 7; ry < handleY + handleLen - 5; ry += 6) {
     ctx.beginPath();
-    ctx.moveTo(x - 6, ry);
-    ctx.lineTo(x + 6, ry);
+    ctx.moveTo(x - 5.5, ry);
+    ctx.lineTo(x + 5.5, ry);
     ctx.stroke();
   }
 
@@ -554,9 +554,9 @@ function drawRodAndPlayers(ctx, rod) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // 4. Cartoon Toy Players on this rod
+  // 4. Cartoon Toy Players on this rod (chunkier silhouette for small KaiOS screens)
   const players = getPlayerPositions(rod);
-  const kickShift = rod.kickAngle * 11;
+  const kickShift = rod.kickAngle * 12;
   const mainColor = isBlue ? '#2563eb' : '#dc2626';
   const darkColor = isBlue ? '#1e3a8a' : '#7f1d1d';
   const hiColor = isBlue ? '#93c5fd' : '#fca5a5';
@@ -566,9 +566,9 @@ function drawRodAndPlayers(ctx, rod) {
     ctx.save();
 
     // Drop shadow on green turf
-    ctx.fillStyle = 'rgba(12, 38, 16, 0.36)';
+    ctx.fillStyle = 'rgba(12, 38, 16, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(p.x + kickShift * 0.4 + 4, p.y + 5, 13, 17, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x + kickShift * 0.4 + 4, p.y + 5, 14, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Kicking leg extension underneath torso when kicking
@@ -584,45 +584,45 @@ function drawRodAndPlayers(ctx, rod) {
       );
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
     }
 
-    // Toy figurine shoulders / torso (chunky rounded rectangle mounted over rod)
+    // Toy figurine shoulders / torso
     const tx = p.x + kickShift * 0.45;
     const ty = p.y;
 
-    const torsoGrad = ctx.createLinearGradient(tx - 11, ty - 16, tx + 11, ty + 16);
+    const torsoGrad = ctx.createLinearGradient(tx - 12, ty - 18, tx + 12, ty + 18);
     torsoGrad.addColorStop(0, hiColor);
     torsoGrad.addColorStop(0.25, mainColor);
     torsoGrad.addColorStop(1, darkColor);
 
     ctx.fillStyle = torsoGrad;
-    roundRectPath(ctx, tx - 10.5, ty - 16.5, 21, 33, 8);
+    roundRectPath(ctx, tx - 11.5, ty - 18, 23, 36, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.8;
+    roundRectPath(ctx, tx - 11.5, ty - 18, 23, 36, 9);
+    ctx.stroke();
+
+    // Molded jersey stripe facing attack direction
+    ctx.fillStyle = '#ffffff';
+    roundRectPath(ctx, tx + facing * 5 - 2, ty - 8, 4, 16, 2);
+    ctx.fill();
+
+    // Toy figurine head
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 9.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.6;
-    roundRectPath(ctx, tx - 10.5, ty - 16.5, 21, 33, 8);
-    ctx.stroke();
-
-    // Little molded collar/stripe accent facing attack direction
-    ctx.fillStyle = '#ffffff';
-    roundRectPath(ctx, tx + facing * 4.5 - 2, ty - 7, 4, 14, 2);
-    ctx.fill();
-
-    // Toy figurine head (top-down sculpted circle with specular highlight)
-    ctx.fillStyle = mainColor;
-    ctx.beginPath();
-    ctx.arc(tx, ty, 8.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.4;
     ctx.stroke();
 
     // Glossy plastic dot highlight on head
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.beginPath();
-    ctx.arc(tx - 2.5, ty - 2.5, 2.7, 0, Math.PI * 2);
+    ctx.arc(tx - 2.8, ty - 2.8, 3, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();

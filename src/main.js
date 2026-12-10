@@ -85,6 +85,7 @@ class FoosballKaiApp {
       mode: '1p',
       difficulty: 'medium',
       targetScore: 5,
+      showArrows: true,
     };
     this.stats = loadStats();
     this.match = createMatchState(this.settings);
@@ -179,6 +180,10 @@ class FoosballKaiApp {
                 <span class="list-item-label">Sound</span>
                 <span class="list-item-value" id="valSoundTitle">&lsaquo; On &rsaquo;</span>
               </button>
+              <button type="button" class="list-item" data-action="arrows">
+                <span class="list-item-label">Touch Arrows</span>
+                <span class="list-item-value" id="valArrowsTitle">&lsaquo; On &rsaquo;</span>
+              </button>
             </div>
           </div>
         </section>
@@ -196,6 +201,10 @@ class FoosballKaiApp {
               </button>
               <button type="button" class="list-item" data-opt="restart">
                 <span class="list-item-label">Restart Match</span>
+              </button>
+              <button type="button" class="list-item" data-opt="arrows">
+                <span class="list-item-label">Touch Arrows</span>
+                <span class="list-item-value" id="valArrowsOptions">On</span>
               </button>
               <button type="button" class="list-item" data-opt="sound">
                 <span class="list-item-label">Sound</span>
@@ -268,6 +277,8 @@ class FoosballKaiApp {
       valTarget: this.root.querySelector('#valTarget'),
       valSoundTitle: this.root.querySelector('#valSoundTitle'),
       valSoundOptions: this.root.querySelector('#valSoundOptions'),
+      valArrowsTitle: this.root.querySelector('#valArrowsTitle'),
+      valArrowsOptions: this.root.querySelector('#valArrowsOptions'),
       winnerHeading: this.root.querySelector('#winnerHeading'),
       winnerSub: this.root.querySelector('#winnerSub'),
       finalBlue: this.root.querySelector('#finalBlue'),
@@ -295,6 +306,10 @@ class FoosballKaiApp {
         } else if (action === 'sound') {
           soundFX.toggleMute();
           this.syncUI();
+        } else if (action === 'arrows') {
+          soundFX.playClick();
+          this.settings.showArrows = !this.settings.showArrows;
+          this.syncUI();
         }
       });
     });
@@ -308,6 +323,10 @@ class FoosballKaiApp {
           this.setState('PLAYING');
         } else if (opt === 'restart') {
           this.startNewMatch();
+        } else if (opt === 'arrows') {
+          soundFX.playClick();
+          this.settings.showArrows = !this.settings.showArrows;
+          this.syncUI();
         } else if (opt === 'sound') {
           soundFX.toggleMute();
           this.syncUI();
@@ -514,6 +533,10 @@ class FoosballKaiApp {
       else if (action === 'sound') {
         soundFX.toggleMute();
         this.syncUI();
+      } else if (action === 'arrows') {
+        soundFX.playClick();
+        this.settings.showArrows = !this.settings.showArrows;
+        this.syncUI();
       }
     } else if (key === 'Enter' || key === ' ' || key === '5') {
       e.preventDefault();
@@ -622,9 +645,10 @@ class FoosballKaiApp {
     this.el.scoreRed.textContent = String(this.match.scoreRed);
     this.el.targetNote.textContent = `to ${this.settings.targetScore}`;
 
-    // Up/Down pads visibility (only during active play or behind options)
-    this.el.bluePad.classList.toggle('hidden', this.state === 'TITLE_MENU');
-    this.el.redPad.classList.toggle('hidden', this.settings.mode !== '2p' || this.state === 'TITLE_MENU');
+    // Up/Down pads visibility (only when enabled & not in Title Menu)
+    const showPad = this.settings.showArrows && this.state !== 'TITLE_MENU';
+    this.el.bluePad.classList.toggle('hidden', !showPad);
+    this.el.redPad.classList.toggle('hidden', !showPad || this.settings.mode !== '2p');
 
     // Title Menu List Values
     this.el.valMode.innerHTML =
@@ -634,6 +658,8 @@ class FoosballKaiApp {
     this.el.valTarget.innerHTML = `&lsaquo; ${this.settings.targetScore} Goals &rsaquo;`;
     this.el.valSoundTitle.innerHTML = muted ? '&lsaquo; Off &rsaquo;' : '&lsaquo; On &rsaquo;';
     this.el.valSoundOptions.textContent = muted ? 'Off' : 'On';
+    this.el.valArrowsTitle.innerHTML = this.settings.showArrows ? '&lsaquo; On &rsaquo;' : '&lsaquo; Off &rsaquo;';
+    this.el.valArrowsOptions.textContent = this.settings.showArrows ? 'On' : 'Off';
 
     this.el.recordLine.textContent =
       this.stats.matches > 0 ? `Wins: ${this.stats.wins}/${this.stats.matches}` : 'Auto-Kick';

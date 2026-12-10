@@ -171,19 +171,19 @@ body {
 /* Only Up & Down Buttons (Kick is automatic) */
 .rod-pad {
   position: absolute;
-  bottom: 1rem;
+  bottom: 0.7rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.5rem;
   z-index: 8;
 }
 
 .rod-pad.left {
-  left: 1rem;
+  left: 0.7rem;
 }
 
 .rod-pad.right {
-  right: 1rem;
+  right: 0.7rem;
 }
 
 .rod-pad.hidden {
@@ -192,27 +192,29 @@ body {
 
 .arrow-btn {
   appearance: none;
-  width: 4.8rem;
-  height: 4.2rem;
-  border-radius: 1.1rem;
+  width: 4.4rem;
+  height: 3.8rem;
+  border-radius: 1rem;
   border: 2.5px solid var(--ink);
-  background: linear-gradient(180deg, rgba(168, 85, 247, 0.88) 0%, rgba(107, 33, 168, 0.92) 100%);
-  box-shadow: 0 3px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.72) 0%, rgba(107, 33, 168, 0.78) 100%);
+  box-shadow: 0 3px 0 rgba(26, 13, 6, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
   color: #ffffff;
+  opacity: 0.78;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.08s ease, filter 0.08s ease;
+  transition: transform 0.08s ease, opacity 0.08s ease, filter 0.08s ease;
 }
 
 .arrow-btn.red-pad-btn {
-  background: linear-gradient(180deg, rgba(248, 113, 113, 0.88) 0%, rgba(185, 28, 28, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(248, 113, 113, 0.72) 0%, rgba(185, 28, 28, 0.78) 100%);
 }
 
 .arrow-btn.pressed,
 .arrow-btn:active {
+  opacity: 1;
   transform: translateY(2px) scale(0.96);
   filter: brightness(1.15);
   box-shadow: 0 1px 0 var(--ink);
@@ -490,74 +492,75 @@ body {
 /* QVGA Portrait (240x320) & Landscape (320x240) KaiOS compact tuning */
 @media (max-width: 360px), (max-height: 360px) {
   .kaios-header {
-    height: 3.2rem;
+    height: 3rem;
     padding: 0 0.6rem;
   }
 
   .header-meta {
     font-size: 1rem;
-    min-width: 3.6rem;
+    min-width: 3.4rem;
   }
 
   .scoreboard-strip {
-    padding: 0.15rem 0.6rem;
-    gap: 0.5rem;
+    padding: 0.1rem 0.55rem;
+    gap: 0.45rem;
     border-width: 2px;
   }
 
   .pawn-icon {
-    width: 1.4rem;
-    height: 1.7rem;
+    width: 1.3rem;
+    height: 1.6rem;
   }
 
   .score-val {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
   }
 
   .vs-badge {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     padding: 0.1rem 0.35rem;
   }
 
   .goal-cap {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
 
   .rod-pad {
-    bottom: 0.5rem;
-    gap: 0.4rem;
+    bottom: 0.35rem;
+    gap: 0.35rem;
   }
 
   .rod-pad.left {
-    left: 0.5rem;
+    left: 0.35rem;
   }
 
   .rod-pad.right {
-    right: 0.5rem;
+    right: 0.35rem;
   }
 
   .arrow-btn {
-    width: 3.8rem;
-    height: 3.2rem;
+    width: 3.1rem;
+    height: 2.7rem;
     border-width: 2px;
-    border-radius: 0.8rem;
+    border-radius: 0.7rem;
+    opacity: 0.68;
   }
 
   .arrow-btn svg {
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .kaios-overlay {
-    padding: 0.5rem;
+    padding: 0.4rem;
   }
 
   .panel-header {
-    padding: 0.6rem 0.8rem;
+    padding: 0.5rem 0.8rem;
   }
 
   .panel-title {
-    font-size: 1.6rem;
+    font-size: 1.55rem;
   }
 
   .panel-sub {
@@ -565,26 +568,26 @@ body {
   }
 
   .list-item {
-    padding: 0.65rem 0.9rem;
-    min-height: 3.4rem;
-    font-size: 1.25rem;
+    padding: 0.6rem 0.85rem;
+    min-height: 3.2rem;
+    font-size: 1.2rem;
   }
 
   .list-item-value {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
   }
 
   .kaios-softkeys {
-    height: 2.6rem;
+    height: 2.4rem;
   }
 
   .softkey-btn {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
   }
 
   .goal-banner {
-    font-size: 2.2rem;
-    padding: 0.5rem 1.4rem;
+    font-size: 2.1rem;
+    padding: 0.45rem 1.3rem;
   }
 }
 
