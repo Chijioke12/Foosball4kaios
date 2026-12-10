@@ -66,9 +66,14 @@ export function renderGame(canvas, match) {
   if (!ctx) return;
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = canvas.clientWidth;
-  const ch = canvas.clientHeight;
-  if (cw === 0 || ch === 0) return;
+  let cw = canvas.clientWidth;
+  let ch = canvas.clientHeight;
+  if ((cw === 0 || ch === 0) && canvas.parentElement) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    cw = Math.floor(rect.width);
+    ch = Math.floor(rect.height);
+  }
+  if (cw <= 0 || ch <= 0) return;
 
   if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
     canvas.width = Math.round(cw * dpr);
@@ -434,11 +439,15 @@ function drawBall(ctx, ball) {
   const r = TABLE.ballRadius;
 
   ctx.save();
-  // Soft shadow on turf
+  // Soft shadow on turf (scale/arc instead of ctx.ellipse for KaiOS Gecko 48 compatibility)
+  ctx.save();
   ctx.fillStyle = 'rgba(10, 35, 14, 0.4)';
+  ctx.translate(ball.x + 3, ball.y + 4);
+  ctx.scale(r * 0.96, r * 0.84);
   ctx.beginPath();
-  ctx.ellipse(ball.x + 3, ball.y + 4, r * 0.96, r * 0.84, 0, 0, Math.PI * 2);
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   ctx.translate(ball.x, ball.y);
   ctx.rotate(ball.rot);
@@ -565,11 +574,15 @@ function drawRodAndPlayers(ctx, rod) {
   for (const p of players) {
     ctx.save();
 
-    // Drop shadow on green turf
+    // Drop shadow on green turf (scale/arc instead of ctx.ellipse for KaiOS Gecko 48 compatibility)
+    ctx.save();
     ctx.fillStyle = 'rgba(12, 38, 16, 0.38)';
+    ctx.translate(p.x + kickShift * 0.4 + 4, p.y + 5);
+    ctx.scale(14, 18);
     ctx.beginPath();
-    ctx.ellipse(p.x + kickShift * 0.4 + 4, p.y + 5, 14, 18, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     // Kicking leg extension underneath torso when kicking
     if (Math.abs(rod.kickAngle) > 0.08) {

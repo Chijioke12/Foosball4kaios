@@ -181,30 +181,30 @@ class FoosballKaiApp {
               <span class="panel-sub" id="recordLine">Auto-Kick</span>
             </div>
             <div class="kaios-list" id="titleList">
-              <button type="button" class="list-item primary-row" data-action="start">
+              <div role="button" tabindex="0" class="list-item primary-row" data-action="start">
                 <span class="list-item-label">Start Match</span>
                 <span class="list-item-value">Play &#9654;</span>
-              </button>
-              <button type="button" class="list-item" data-action="mode">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-action="mode">
                 <span class="list-item-label">Players</span>
                 <span class="list-item-value" id="valMode">&lsaquo; 1P vs CPU &rsaquo;</span>
-              </button>
-              <button type="button" class="list-item" id="rowDifficulty" data-action="difficulty">
+              </div>
+              <div role="button" tabindex="0" class="list-item" id="rowDifficulty" data-action="difficulty">
                 <span class="list-item-label">CPU Skill</span>
                 <span class="list-item-value" id="valDifficulty">&lsaquo; Medium &rsaquo;</span>
-              </button>
-              <button type="button" class="list-item" data-action="target">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-action="target">
                 <span class="list-item-label">First To</span>
                 <span class="list-item-value" id="valTarget">&lsaquo; 5 Goals &rsaquo;</span>
-              </button>
-              <button type="button" class="list-item" data-action="dpad">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-action="dpad">
                 <span class="list-item-label">D-Pad</span>
-                <span class="list-item-value" id="valDpadTitle">&lsaquo; CCW &rsaquo;</span>
-              </button>
-              <button type="button" class="list-item" data-action="sound">
+                <span class="list-item-value" id="valDpadTitle">&lsaquo; Rotated CCW &rsaquo;</span>
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-action="sound">
                 <span class="list-item-label">Sound</span>
                 <span class="list-item-value" id="valSoundTitle">&lsaquo; On &rsaquo;</span>
-              </button>
+              </div>
             </div>
           </div>
         </section>
@@ -217,23 +217,23 @@ class FoosballKaiApp {
               <span class="panel-sub">Paused</span>
             </div>
             <div class="kaios-list" id="optionsList">
-              <button type="button" class="list-item primary-row" data-opt="resume">
+              <div role="button" tabindex="0" class="list-item primary-row" data-opt="resume">
                 <span class="list-item-label">Resume Match</span>
-              </button>
-              <button type="button" class="list-item" data-opt="restart">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-opt="restart">
                 <span class="list-item-label">Restart Match</span>
-              </button>
-              <button type="button" class="list-item" data-opt="dpad">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-opt="dpad">
                 <span class="list-item-label">D-Pad Mode</span>
-                <span class="list-item-value" id="valDpadOptions">CCW</span>
-              </button>
-              <button type="button" class="list-item" data-opt="sound">
+                <span class="list-item-value" id="valDpadOptions">Rotated CCW</span>
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-opt="sound">
                 <span class="list-item-label">Sound</span>
                 <span class="list-item-value" id="valSoundOptions">On</span>
-              </button>
-              <button type="button" class="list-item" data-opt="menu">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-opt="menu">
                 <span class="list-item-label">Main Menu</span>
-              </button>
+              </div>
             </div>
           </div>
         </section>
@@ -254,12 +254,12 @@ class FoosballKaiApp {
               <div class="result-meta-txt" id="matchSummaryLine"></div>
             </div>
             <div class="kaios-list" id="gameOverList">
-              <button type="button" class="list-item primary-row" data-over="again">
+              <div role="button" tabindex="0" class="list-item primary-row" data-over="again">
                 <span class="list-item-label">Play Again</span>
-              </button>
-              <button type="button" class="list-item" data-over="menu">
+              </div>
+              <div role="button" tabindex="0" class="list-item" data-over="menu">
                 <span class="list-item-label">Main Menu</span>
-              </button>
+              </div>
             </div>
           </div>
         </section>
@@ -267,9 +267,9 @@ class FoosballKaiApp {
 
       <!-- 3. Persistent KaiOS 3-Key Softkey Bar (LSK | CSK | RSK) -->
       <footer class="kaios-softkeys" role="toolbar" aria-label="Softkeys">
-        <button type="button" class="softkey-btn lsk" id="btnLsk"></button>
-        <button type="button" class="softkey-btn csk" id="btnCsk"></button>
-        <button type="button" class="softkey-btn rsk" id="btnRsk"></button>
+        <div role="button" tabindex="-1" class="softkey-btn lsk" id="btnLsk"></div>
+        <div role="button" tabindex="-1" class="softkey-btn csk" id="btnCsk"></div>
+        <div role="button" tabindex="-1" class="softkey-btn rsk" id="btnRsk"></div>
       </footer>
     `;
 
@@ -307,7 +307,7 @@ class FoosballKaiApp {
 
   bindEvents() {
     // Title Menu List Actions
-    this.root.querySelectorAll('#titleList .list-item').forEach((item) => {
+    Array.from(this.root.querySelectorAll('#titleList .list-item')).forEach((item) => {
       item.addEventListener('click', () => {
         const action = item.dataset.action;
         if (action === 'start') {
@@ -328,7 +328,7 @@ class FoosballKaiApp {
     });
 
     // Options Sheet Actions
-    this.root.querySelectorAll('#optionsList .list-item').forEach((item) => {
+    Array.from(this.root.querySelectorAll('#optionsList .list-item')).forEach((item) => {
       item.addEventListener('click', () => {
         const opt = item.dataset.opt;
         if (opt === 'resume') {
@@ -349,7 +349,7 @@ class FoosballKaiApp {
     });
 
     // Game Over List Actions
-    this.root.querySelectorAll('#gameOverList .list-item').forEach((item) => {
+    Array.from(this.root.querySelectorAll('#gameOverList .list-item')).forEach((item) => {
       item.addEventListener('click', () => {
         const over = item.dataset.over;
         if (over === 'again') {
@@ -393,14 +393,14 @@ class FoosballKaiApp {
       (e) => {
         if (e.touches && e.touches[0]) startDrag(e.touches[0].clientY);
       },
-      { passive: true }
+      false
     );
     window.addEventListener(
       'touchmove',
       (e) => {
         if (e.touches && e.touches[0]) moveDrag(e.touches[0].clientY);
       },
-      { passive: true }
+      false
     );
     window.addEventListener('touchend', endDrag);
     window.addEventListener('touchcancel', endDrag);
@@ -572,7 +572,16 @@ class FoosballKaiApp {
         } catch {
           el.focus();
         }
-        el.scrollIntoView({ block: 'nearest' });
+        const list = el.parentElement;
+        if (list && list.scrollHeight > list.clientHeight) {
+          const elTop = el.offsetTop;
+          const elBottom = elTop + el.offsetHeight;
+          if (elTop < list.scrollTop) {
+            list.scrollTop = elTop;
+          } else if (elBottom > list.scrollTop + list.clientHeight) {
+            list.scrollTop = elBottom - list.clientHeight;
+          }
+        }
       }
     });
   }
@@ -751,12 +760,18 @@ class FoosballKaiApp {
     const dt = (timestamp - this.lastFrame) / 1000;
     this.lastFrame = timestamp;
 
-    if (this.state === 'PLAYING') {
-      const inputs = this.sampleInputs();
-      stepMatch(this.match, dt, inputs, (ev) => this.handleEngineEvent(ev));
-    }
+    try {
+      if (this.state === 'PLAYING') {
+        const inputs = this.sampleInputs();
+        stepMatch(this.match, dt, inputs, (ev) => this.handleEngineEvent(ev));
+      }
 
-    renderGame(this.el.canvas, this.match);
+      renderGame(this.el.canvas, this.match);
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) {
+        console.error(err);
+      }
+    }
     requestAnimationFrame((t) => this.loop(t));
   }
 }
