@@ -1,0 +1,597 @@
+:root {
+  --ink: #1a0d06;
+  --wood-dark: #3f1b08;
+  --wood-mid: #7c3511;
+  --wood-rail: #5a250b;
+  --cream: #fffbeb;
+  --list-bg: #fef9e7;
+  --focus-gold: #f59e0b;
+  --focus-bg: #fef08a;
+  --softkey-bg: #1c120c;
+  --softkey-border: #633114;
+  --blue-team: #2563eb;
+  --red-team: #dc2626;
+  --font-display: 'Fredoka', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-size: 10px; /* KaiOS 1rem = 10px baseline */
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--wood-dark);
+  font-family: var(--font-body);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 1. Top KaiOS Header / Score Strip (no floating Android icon cluster) */
+.kaios-header {
+  flex: 0 0 auto;
+  height: 4.2rem;
+  background: linear-gradient(180deg, #8b3c15 0%, #5c2409 100%);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  color: #ffffff;
+  z-index: 10;
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #fde68a;
+  min-width: 5.4rem;
+}
+
+.header-meta.right {
+  justify-content: flex-end;
+}
+
+.sound-indicator {
+  width: 1.6rem;
+  height: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sound-indicator svg {
+  width: 100%;
+  height: 100%;
+}
+
+.scoreboard-strip {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 1rem;
+  padding: 0.2rem 0.9rem;
+  gap: 0.8rem;
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.team-score {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pawn-icon {
+  width: 1.8rem;
+  height: 2.2rem;
+  flex-shrink: 0;
+}
+
+.score-val {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+}
+
+.vs-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.6rem;
+  border-left: 1.5px solid #cbd5e1;
+  border-right: 1.5px solid #cbd5e1;
+}
+
+.vs-badge {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--blue-team) 0%, var(--blue-team) 48%, var(--red-team) 52%, var(--red-team) 100%);
+  color: #ffffff;
+  border: 1.5px solid var(--ink);
+}
+
+.goal-cap {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #475569;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Center Arena Stage */
+.arena-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #8f5626;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Only Up & Down Buttons (Kick is automatic) */
+.rod-pad {
+  position: absolute;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  z-index: 8;
+}
+
+.rod-pad.left {
+  left: 1rem;
+}
+
+.rod-pad.right {
+  right: 1rem;
+}
+
+.rod-pad.hidden {
+  display: none;
+}
+
+.arrow-btn {
+  appearance: none;
+  width: 4.8rem;
+  height: 4.2rem;
+  border-radius: 1.1rem;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.88) 0%, rgba(107, 33, 168, 0.92) 100%);
+  box-shadow: 0 3px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+.arrow-btn.red-pad-btn {
+  background: linear-gradient(180deg, rgba(248, 113, 113, 0.88) 0%, rgba(185, 28, 28, 0.92) 100%);
+}
+
+.arrow-btn.pressed,
+.arrow-btn:active {
+  transform: translateY(2px) scale(0.96);
+  filter: brightness(1.15);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.arrow-btn svg {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+/* Goal Celebration Banner */
+.goal-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
+  padding: 0.8rem 2.2rem;
+  border-radius: 1.4rem;
+  border: 3px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 6px 0 rgba(26, 13, 6, 0.5);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+  z-index: 15;
+  white-space: nowrap;
+}
+
+.goal-banner.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.goal-banner.blue {
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 60%, #1d4ed8 100%);
+}
+
+.goal-banner.red {
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 60%, #b91c1c 100%);
+}
+
+/* Native KaiOS List Screens & Option Sheets */
+.kaios-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 11, 4, 0.68);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  z-index: 25;
+}
+
+.kaios-overlay.dock-bottom {
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.kaios-overlay.hidden {
+  display: none;
+}
+
+.kaios-panel {
+  width: 100%;
+  max-width: 34rem;
+  background: var(--list-bg);
+  border: 3px solid var(--ink);
+  border-radius: 1.4rem;
+  overflow: hidden;
+  box-shadow: 0 6px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.kaios-overlay.dock-bottom .kaios-panel {
+  max-width: 100%;
+  border-radius: 1.4rem 1.4rem 0 0;
+  border-bottom: none;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.panel-header {
+  background: linear-gradient(180deg, #9e4719 0%, #6c2d0d 100%);
+  color: #ffffff;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 2.5px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 1.5px 0 var(--ink);
+}
+
+.panel-sub {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vertical KaiOS List Items (D-Pad Up/Down + Left/Right value switch) */
+.kaios-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+
+.list-item {
+  appearance: none;
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid #e7d7b1;
+  background: var(--list-bg);
+  color: var(--ink);
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 1.45rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  min-height: 4.2rem;
+  transition: background 0.1s ease;
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+.list-item.hidden-row {
+  display: none;
+}
+
+.list-item-label {
+  white-space: nowrap;
+}
+
+.list-item-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #7c2d12;
+  white-space: nowrap;
+}
+
+.list-item.primary-row {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.list-item:hover,
+.list-item:focus,
+.list-item.focused {
+  outline: none;
+  background: var(--focus-bg);
+  box-shadow: inset 4px 0 0 #b45309;
+  color: var(--ink);
+}
+
+.list-item.primary-row:hover,
+.list-item.primary-row:focus,
+.list-item.primary-row.focused {
+  background: #bbf7d0;
+  box-shadow: inset 4px 0 0 #15803d;
+}
+
+.chevron-hint {
+  font-size: 1.2rem;
+  opacity: 0.7;
+}
+
+.result-summary {
+  background: #ffffff;
+  border-bottom: 2px solid #e7d7b1;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.result-score-line {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-blue-txt {
+  color: var(--blue-team);
+}
+
+.score-red-txt {
+  color: var(--red-team);
+}
+
+.result-meta-txt {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #57534e;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Persistent KaiOS Bottom Softkey Bar (LSK | CSK | RSK) */
+.kaios-softkeys {
+  flex: 0 0 auto;
+  height: 3.2rem;
+  background: var(--softkey-bg);
+  border-top: 2px solid var(--softkey-border);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 0 0.6rem;
+  z-index: 30;
+}
+
+.softkey-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-family: var(--font-body);
+  font-size: 1.3rem;
+  font-weight: 800;
+  height: 100%;
+  padding: 0 0.4rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.softkey-btn.lsk {
+  text-align: left;
+  color: #e2e8f0;
+}
+
+.softkey-btn.csk {
+  text-align: center;
+  color: #fde047;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.softkey-btn.rsk {
+  text-align: right;
+  color: #e2e8f0;
+}
+
+.softkey-btn:active {
+  opacity: 0.7;
+}
+
+/* QVGA Portrait (240x320) & Landscape (320x240) KaiOS compact tuning */
+@media (max-width: 360px), (max-height: 360px) {
+  .kaios-header {
+    height: 3.2rem;
+    padding: 0 0.6rem;
+  }
+
+  .header-meta {
+    font-size: 1rem;
+    min-width: 3.6rem;
+  }
+
+  .scoreboard-strip {
+    padding: 0.15rem 0.6rem;
+    gap: 0.5rem;
+    border-width: 2px;
+  }
+
+  .pawn-icon {
+    width: 1.4rem;
+    height: 1.7rem;
+  }
+
+  .score-val {
+    font-size: 1.6rem;
+  }
+
+  .vs-badge {
+    font-size: 0.9rem;
+    padding: 0.1rem 0.35rem;
+  }
+
+  .goal-cap {
+    font-size: 0.85rem;
+  }
+
+  .rod-pad {
+    bottom: 0.5rem;
+    gap: 0.4rem;
+  }
+
+  .rod-pad.left {
+    left: 0.5rem;
+  }
+
+  .rod-pad.right {
+    right: 0.5rem;
+  }
+
+  .arrow-btn {
+    width: 3.8rem;
+    height: 3.2rem;
+    border-width: 2px;
+    border-radius: 0.8rem;
+  }
+
+  .arrow-btn svg {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .kaios-overlay {
+    padding: 0.5rem;
+  }
+
+  .panel-header {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .panel-title {
+    font-size: 1.6rem;
+  }
+
+  .panel-sub {
+    font-size: 1rem;
+  }
+
+  .list-item {
+    padding: 0.65rem 0.9rem;
+    min-height: 3.4rem;
+    font-size: 1.25rem;
+  }
+
+  .list-item-value {
+    font-size: 1.15rem;
+  }
+
+  .kaios-softkeys {
+    height: 2.6rem;
+  }
+
+  .softkey-btn {
+    font-size: 1.15rem;
+  }
+
+  .goal-banner {
+    font-size: 2.2rem;
+    padding: 0.5rem 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-btn,
+  .goal-banner,
+  .list-item {
+    transition: none;
+  }
+}
