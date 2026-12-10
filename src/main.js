@@ -1,10 +1,12 @@
-// Toy Foosball — Pure Vanilla JS for KaiOS (D-Pad, Softkeys, Auto-Kick) & Web
+// Toy Foosball — Pure Vanilla JS for KaiOS (Firefox 48, D-Pad CCW/Standard, Softkeys, Auto-Kick)
 
+import './style.css';
 import { soundFX } from './audio.js';
 import { createMatchState, stepMatch } from './engine.js';
 import { renderGame } from './renderer.js';
 
 const STATS_KEY = 'toy_foosball_stats';
+const DPAD_KEY = 'toy_foosball_dpad';
 
 function loadStats() {
   try {
@@ -26,6 +28,25 @@ function loadStats() {
 function saveStats(stats) {
   try {
     localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadDpadMode() {
+  try {
+    const saved = localStorage.getItem(DPAD_KEY);
+    if (saved === 'standard' || saved === 'ccw') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  // Default to 'ccw' because most KaiOS phones are portrait hardware rotated 90° CCW in landscape
+  return 'ccw';
+}
+
+function saveDpadMode(mode) {
+  try {
+    localStorage.setItem(DPAD_KEY, mode);
   } catch {
     // ignore storage errors
   }
@@ -61,16 +82,6 @@ const ICONS = {
       <path d="M16 9L21 15M21 9L16 15" stroke="#fca5a5" stroke-width="2.5" stroke-linecap="round"/>
     </svg>
   `,
-  arrowUp: `
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 5L20 17H4L12 5Z" fill="#ffffff" stroke="#18100c" stroke-width="2" stroke-linejoin="round"/>
-    </svg>
-  `,
-  arrowDown: `
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 19L20 7H4L12 19Z" fill="#ffffff" stroke="#18100c" stroke-width="2" stroke-linejoin="round"/>
-    </svg>
-  `,
 };
 
 const MODES = ['1p', '2p'];
@@ -85,17 +96,15 @@ class FoosballKaiApp {
       mode: '1p',
       difficulty: 'medium',
       targetScore: 5,
-      showArrows: true,
+      dpadMode: loadDpadMode(), // 'ccw' (90° counter-clockwise for portrait KaiOS) | 'standard' (native landscape)
     };
     this.stats = loadStats();
     this.match = createMatchState(this.settings);
     this.lastFrame = 0;
     this.navIndex = 0;
 
-    // Input tracking (Up/Down only; kicking is automatic!)
+    // Input tracking (D-Pad / Keypad + canvas drag; kicking is automatic!)
     this.keys = new Set();
-    this.touchBlueDir = 0;
-    this.touchRedDir = 0;
     this.pointerDragActive = false;
     this.lastPointerY = 0;
     this.pointerDragVel = 0;
@@ -104,6 +113,29 @@ class FoosballKaiApp {
     this.bindEvents();
     this.setState('TITLE_MENU');
     requestAnimationFrame((t) => this.loop(t));
+  }
+
+  /**
+   * Maps physical D-Pad and keypad directional keys to logical screen directions:
+   * - 'ccw': Portrait KaiOS phone held rotated 90° counter-clockwise in landscape
+   *   Right -> UP, Left -> DOWN, Up -> LEFT, Down -> RIGHT (Keypad: 6 -> UP, 4 -> DOWN, 2 -> LEFT, 8 -> RIGHT)
+   * - 'standard': Native landscape KaiOS device or desktop keyboard
+   *   Up -> UP, Down -> DOWN, Left -> LEFT, Right -> RIGHT (Keypad: 2 -> UP, 8 -> DOWN, 4 -> LEFT, 6 -> RIGHT)
+   */
+  mapLogicalDir(key) {
+    const isCCW = this.settings.dpadMode === 'ccw';
+    if (isCCW) {
+      if (key === 'ArrowRight' || key === '6') return 'UP';
+      if (key === 'ArrowLeft' || key === '4') return 'DOWN';
+      if (key === 'ArrowUp' || key === '2') return 'LEFT';
+      if (key === 'ArrowDown' || key === '8') return 'RIGHT';
+    } else {
+      if (key === 'ArrowUp' || key === '2') return 'UP';
+      if (key === 'ArrowDown' || key === '8') return 'DOWN';
+      if (key === 'ArrowLeft' || key === '4') return 'LEFT';
+      if (key === 'ArrowRight' || key === '6') return 'RIGHT';
+    }
+    return null;
   }
 
   buildDOM() {
@@ -139,17 +171,6 @@ class FoosballKaiApp {
       <main class="arena-stage">
         <canvas class="game-canvas" id="gameCanvas" aria-label="Toy Foosball Table"></canvas>
 
-        <!-- Up & Down Controls (Auto-kick enabled, no kick button) -->
-        <div class="rod-pad left" id="bluePad">
-          <button type="button" class="arrow-btn" id="btnBlueUp" aria-label="Move Blue Rods Up">${ICONS.arrowUp}</button>
-          <button type="button" class="arrow-btn" id="btnBlueDown" aria-label="Move Blue Rods Down">${ICONS.arrowDown}</button>
-        </div>
-
-        <div class="rod-pad right hidden" id="redPad">
-          <button type="button" class="arrow-btn red-pad-btn" id="btnRedUp" aria-label="Move Red Rods Up">${ICONS.arrowUp}</button>
-          <button type="button" class="arrow-btn red-pad-btn" id="btnRedDown" aria-label="Move Red Rods Down">${ICONS.arrowDown}</button>
-        </div>
-
         <div class="goal-banner" id="goalBanner" aria-live="assertive">GOAL!</div>
 
         <!-- KaiOS Title Menu (Vertical D-Pad List) -->
@@ -176,13 +197,13 @@ class FoosballKaiApp {
                 <span class="list-item-label">First To</span>
                 <span class="list-item-value" id="valTarget">&lsaquo; 5 Goals &rsaquo;</span>
               </button>
+              <button type="button" class="list-item" data-action="dpad">
+                <span class="list-item-label">D-Pad</span>
+                <span class="list-item-value" id="valDpadTitle">&lsaquo; CCW &rsaquo;</span>
+              </button>
               <button type="button" class="list-item" data-action="sound">
                 <span class="list-item-label">Sound</span>
                 <span class="list-item-value" id="valSoundTitle">&lsaquo; On &rsaquo;</span>
-              </button>
-              <button type="button" class="list-item" data-action="arrows">
-                <span class="list-item-label">Touch Arrows</span>
-                <span class="list-item-value" id="valArrowsTitle">&lsaquo; On &rsaquo;</span>
               </button>
             </div>
           </div>
@@ -202,9 +223,9 @@ class FoosballKaiApp {
               <button type="button" class="list-item" data-opt="restart">
                 <span class="list-item-label">Restart Match</span>
               </button>
-              <button type="button" class="list-item" data-opt="arrows">
-                <span class="list-item-label">Touch Arrows</span>
-                <span class="list-item-value" id="valArrowsOptions">On</span>
+              <button type="button" class="list-item" data-opt="dpad">
+                <span class="list-item-label">D-Pad Mode</span>
+                <span class="list-item-value" id="valDpadOptions">CCW</span>
               </button>
               <button type="button" class="list-item" data-opt="sound">
                 <span class="list-item-label">Sound</span>
@@ -260,12 +281,6 @@ class FoosballKaiApp {
       scoreBlue: this.root.querySelector('#scoreBlue'),
       scoreRed: this.root.querySelector('#scoreRed'),
       targetNote: this.root.querySelector('#targetNote'),
-      btnBlueUp: this.root.querySelector('#btnBlueUp'),
-      btnBlueDown: this.root.querySelector('#btnBlueDown'),
-      btnRedUp: this.root.querySelector('#btnRedUp'),
-      btnRedDown: this.root.querySelector('#btnRedDown'),
-      bluePad: this.root.querySelector('#bluePad'),
-      redPad: this.root.querySelector('#redPad'),
       goalBanner: this.root.querySelector('#goalBanner'),
       titleOverlay: this.root.querySelector('#titleOverlay'),
       optionsOverlay: this.root.querySelector('#optionsOverlay'),
@@ -275,10 +290,10 @@ class FoosballKaiApp {
       valMode: this.root.querySelector('#valMode'),
       valDifficulty: this.root.querySelector('#valDifficulty'),
       valTarget: this.root.querySelector('#valTarget'),
+      valDpadTitle: this.root.querySelector('#valDpadTitle'),
+      valDpadOptions: this.root.querySelector('#valDpadOptions'),
       valSoundTitle: this.root.querySelector('#valSoundTitle'),
       valSoundOptions: this.root.querySelector('#valSoundOptions'),
-      valArrowsTitle: this.root.querySelector('#valArrowsTitle'),
-      valArrowsOptions: this.root.querySelector('#valArrowsOptions'),
       winnerHeading: this.root.querySelector('#winnerHeading'),
       winnerSub: this.root.querySelector('#winnerSub'),
       finalBlue: this.root.querySelector('#finalBlue'),
@@ -303,12 +318,10 @@ class FoosballKaiApp {
           this.cycleSetting('difficulty', 1);
         } else if (action === 'target') {
           this.cycleSetting('target', 1);
+        } else if (action === 'dpad') {
+          this.toggleDpadMode();
         } else if (action === 'sound') {
           soundFX.toggleMute();
-          this.syncUI();
-        } else if (action === 'arrows') {
-          soundFX.playClick();
-          this.settings.showArrows = !this.settings.showArrows;
           this.syncUI();
         }
       });
@@ -323,10 +336,8 @@ class FoosballKaiApp {
           this.setState('PLAYING');
         } else if (opt === 'restart') {
           this.startNewMatch();
-        } else if (opt === 'arrows') {
-          soundFX.playClick();
-          this.settings.showArrows = !this.settings.showArrows;
-          this.syncUI();
+        } else if (opt === 'dpad') {
+          this.toggleDpadMode();
         } else if (opt === 'sound') {
           soundFX.toggleMute();
           this.syncUI();
@@ -350,67 +361,60 @@ class FoosballKaiApp {
       });
     });
 
-    // Softkey Bar Clicks (mirroring KaiOS hardware LSK / CSK / RSK)
+    // Softkey Bar Clicks
     this.el.btnLsk.addEventListener('click', () => this.handleSoftLeft());
     this.el.btnCsk.addEventListener('click', () => this.handleSoftCenter());
     this.el.btnRsk.addEventListener('click', () => this.handleSoftRight());
 
-    // Holdable Up / Down Buttons
-    const bindHoldBtn = (el, onChange) => {
-      const start = (e) => {
-        e.preventDefault();
-        el.classList.add('pressed');
-        onChange(true);
-      };
-      const end = (e) => {
-        if (e) e.preventDefault();
-        el.classList.remove('pressed');
-        onChange(false);
-      };
-      el.addEventListener('pointerdown', start);
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
-      el.addEventListener('pointerleave', end);
-    };
-
-    bindHoldBtn(this.el.btnBlueUp, (down) => {
-      this.touchBlueDir = down ? -1 : this.touchBlueDir === -1 ? 0 : this.touchBlueDir;
-    });
-    bindHoldBtn(this.el.btnBlueDown, (down) => {
-      this.touchBlueDir = down ? 1 : this.touchBlueDir === 1 ? 0 : this.touchBlueDir;
-    });
-    bindHoldBtn(this.el.btnRedUp, (down) => {
-      this.touchRedDir = down ? -1 : this.touchRedDir === -1 ? 0 : this.touchRedDir;
-    });
-    bindHoldBtn(this.el.btnRedDown, (down) => {
-      this.touchRedDir = down ? 1 : this.touchRedDir === 1 ? 0 : this.touchRedDir;
-    });
-
-    // Direct canvas vertical drag for touch/mouse convenience
-    this.el.canvas.addEventListener('pointerdown', (e) => {
+    // Direct canvas vertical drag (supports both Mouse & Touch on Firefox 48 / modern)
+    const startDrag = (y) => {
       if (this.state !== 'PLAYING') return;
       this.pointerDragActive = true;
-      this.lastPointerY = e.clientY;
+      this.lastPointerY = y;
       this.pointerDragVel = 0;
-    });
-    window.addEventListener('pointermove', (e) => {
+    };
+    const moveDrag = (y) => {
       if (!this.pointerDragActive || this.state !== 'PLAYING') return;
-      const dy = e.clientY - this.lastPointerY;
-      this.lastPointerY = e.clientY;
+      const dy = y - this.lastPointerY;
+      this.lastPointerY = y;
       this.pointerDragVel = Math.max(-1.4, Math.min(1.4, dy * 0.16));
-    });
-    window.addEventListener('pointerup', () => {
+    };
+    const endDrag = () => {
       this.pointerDragActive = false;
       this.pointerDragVel = 0;
-    });
-    window.addEventListener('pointercancel', () => {
-      this.pointerDragActive = false;
-      this.pointerDragVel = 0;
-    });
+    };
+
+    this.el.canvas.addEventListener('mousedown', (e) => startDrag(e.clientY));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    this.el.canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches && e.touches[0]) startDrag(e.touches[0].clientY);
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches[0]) moveDrag(e.touches[0].clientY);
+      },
+      { passive: true }
+    );
+    window.addEventListener('touchend', endDrag);
+    window.addEventListener('touchcancel', endDrag);
 
     // KaiOS Hardware Keypad & D-Pad Events
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => this.onKeyUp(e));
+  }
+
+  toggleDpadMode() {
+    soundFX.playClick();
+    this.settings.dpadMode = this.settings.dpadMode === 'ccw' ? 'standard' : 'ccw';
+    saveDpadMode(this.settings.dpadMode);
+    this.syncUI();
   }
 
   cycleSetting(key, dir) {
@@ -429,10 +433,7 @@ class FoosballKaiApp {
   }
 
   handleSoftLeft() {
-    if (this.state === 'PLAYING') {
-      soundFX.toggleMute();
-      this.syncUI();
-    } else if (this.state === 'TITLE_MENU') {
+    if (this.state === 'PLAYING' || this.state === 'TITLE_MENU') {
       soundFX.toggleMute();
       this.syncUI();
     }
@@ -465,7 +466,6 @@ class FoosballKaiApp {
   onKeyDown(e) {
     const key = e.key;
 
-    // KaiOS Softkeys (also F1/F2 for desktop keyboard testing)
     if (key === 'SoftLeft' || key === 'F1') {
       e.preventDefault();
       this.handleSoftLeft();
@@ -488,13 +488,18 @@ class FoosballKaiApp {
       return;
     }
 
-    if (key === 'ArrowUp' || key === 'ArrowDown' || key === ' ') {
+    if (
+      key === 'ArrowUp' ||
+      key === 'ArrowDown' ||
+      key === 'ArrowLeft' ||
+      key === 'ArrowRight' ||
+      key === ' '
+    ) {
       e.preventDefault();
     }
 
     this.keys.add(key);
 
-    // Center Softkey (Enter / 5) or P/Escape opens Options/Pause during gameplay
     if (key === 'Enter' || key === '5' || key === 'p' || key === 'P' || key === 'Escape' || key === 'Backspace') {
       e.preventDefault();
       soundFX.playClick();
@@ -511,31 +516,30 @@ class FoosballKaiApp {
     const items = this.getActiveListItems();
     if (items.length === 0) return;
 
-    if (key === 'ArrowDown' || key === '8') {
+    const dir = this.mapLogicalDir(key);
+
+    if (dir === 'DOWN') {
       e.preventDefault();
       soundFX.playClick();
       this.navIndex = (this.navIndex + 1) % items.length;
       this.applyMenuFocus(items);
-    } else if (key === 'ArrowUp' || key === '2') {
+    } else if (dir === 'UP') {
       e.preventDefault();
       soundFX.playClick();
       this.navIndex = (this.navIndex - 1 + items.length) % items.length;
       this.applyMenuFocus(items);
-    } else if (key === 'ArrowRight' || key === '6' || key === 'ArrowLeft' || key === '4') {
+    } else if (dir === 'RIGHT' || dir === 'LEFT') {
       e.preventDefault();
       const focused = items[this.navIndex];
       if (!focused) return;
-      const dir = key === 'ArrowRight' || key === '6' ? 1 : -1;
+      const step = dir === 'RIGHT' ? 1 : -1;
       const action = focused.dataset.action;
-      if (action === 'mode') this.cycleSetting('mode', dir);
-      else if (action === 'difficulty') this.cycleSetting('difficulty', dir);
-      else if (action === 'target') this.cycleSetting('target', dir);
+      if (action === 'mode') this.cycleSetting('mode', step);
+      else if (action === 'difficulty') this.cycleSetting('difficulty', step);
+      else if (action === 'target') this.cycleSetting('target', step);
+      else if (action === 'dpad') this.toggleDpadMode();
       else if (action === 'sound') {
         soundFX.toggleMute();
-        this.syncUI();
-      } else if (action === 'arrows') {
-        soundFX.playClick();
-        this.settings.showArrows = !this.settings.showArrows;
         this.syncUI();
       }
     } else if (key === 'Enter' || key === ' ' || key === '5') {
@@ -563,7 +567,11 @@ class FoosballKaiApp {
       const isFocused = i === this.navIndex;
       el.classList.toggle('focused', isFocused);
       if (isFocused) {
-        el.focus({ preventScroll: true });
+        try {
+          el.focus({ preventScroll: true });
+        } catch {
+          el.focus();
+        }
         el.scrollIntoView({ block: 'nearest' });
       }
     });
@@ -572,8 +580,6 @@ class FoosballKaiApp {
   setState(nextState) {
     this.state = nextState;
     this.keys.clear();
-    this.touchBlueDir = 0;
-    this.touchRedDir = 0;
     this.navIndex = 0;
     this.syncUI();
 
@@ -636,6 +642,7 @@ class FoosballKaiApp {
     const muted = soundFX.isMuted();
     const diffLabel =
       this.settings.difficulty.charAt(0).toUpperCase() + this.settings.difficulty.slice(1);
+    const dpadShort = this.settings.dpadMode === 'ccw' ? 'Rotated CCW' : 'Standard';
 
     // Top Header Scoreboard
     this.el.soundStatusIcon.innerHTML = muted ? ICONS.soundOff : ICONS.soundOn;
@@ -645,21 +652,16 @@ class FoosballKaiApp {
     this.el.scoreRed.textContent = String(this.match.scoreRed);
     this.el.targetNote.textContent = `to ${this.settings.targetScore}`;
 
-    // Up/Down pads visibility (only when enabled & not in Title Menu)
-    const showPad = this.settings.showArrows && this.state !== 'TITLE_MENU';
-    this.el.bluePad.classList.toggle('hidden', !showPad);
-    this.el.redPad.classList.toggle('hidden', !showPad || this.settings.mode !== '2p');
-
-    // Title Menu List Values
+    // Title Menu & Options List Values
     this.el.valMode.innerHTML =
       this.settings.mode === '1p' ? '&lsaquo; 1P vs CPU &rsaquo;' : '&lsaquo; 2P Local &rsaquo;';
     this.el.valDifficulty.innerHTML = `&lsaquo; ${diffLabel} &rsaquo;`;
     this.el.rowDifficulty.classList.toggle('hidden-row', this.settings.mode !== '1p');
     this.el.valTarget.innerHTML = `&lsaquo; ${this.settings.targetScore} Goals &rsaquo;`;
+    this.el.valDpadTitle.innerHTML = `&lsaquo; ${dpadShort} &rsaquo;`;
+    this.el.valDpadOptions.textContent = dpadShort;
     this.el.valSoundTitle.innerHTML = muted ? '&lsaquo; Off &rsaquo;' : '&lsaquo; On &rsaquo;';
     this.el.valSoundOptions.textContent = muted ? 'Off' : 'On';
-    this.el.valArrowsTitle.innerHTML = this.settings.showArrows ? '&lsaquo; On &rsaquo;' : '&lsaquo; Off &rsaquo;';
-    this.el.valArrowsOptions.textContent = this.settings.showArrows ? 'On' : 'Off';
 
     this.el.recordLine.textContent =
       this.stats.matches > 0 ? `Wins: ${this.stats.wins}/${this.stats.matches}` : 'Auto-Kick';
@@ -689,7 +691,7 @@ class FoosballKaiApp {
       this.navIndex = 0;
     }
 
-    // Authentic KaiOS 3-Slot Softkey Bar Labels
+    // KaiOS 3-Slot Softkey Bar Labels
     if (this.state === 'PLAYING') {
       this.el.btnLsk.textContent = muted ? 'Sound On' : 'Mute';
       this.el.btnCsk.textContent = 'PAUSE';
@@ -710,21 +712,27 @@ class FoosballKaiApp {
   }
 
   sampleInputs() {
-    let blueMove = this.touchBlueDir;
-    let redMove = this.touchRedDir;
+    let blueMove = 0;
+    let redMove = 0;
+
+    // Check D-Pad & Keypad via current D-Pad rotation mapping ('ccw' vs 'standard')
+    let dpadUp = false;
+    let dpadDown = false;
+    this.keys.forEach((key) => {
+      const dir = this.mapLogicalDir(key);
+      if (dir === 'UP') dpadUp = true;
+      if (dir === 'DOWN') dpadDown = true;
+    });
 
     if (this.settings.mode === '1p') {
-      if (this.keys.has('ArrowUp') || this.keys.has('w') || this.keys.has('W') || this.keys.has('2')) {
-        blueMove -= 1;
-      }
-      if (this.keys.has('ArrowDown') || this.keys.has('s') || this.keys.has('S') || this.keys.has('8')) {
-        blueMove += 1;
-      }
+      if (dpadUp || this.keys.has('w') || this.keys.has('W')) blueMove -= 1;
+      if (dpadDown || this.keys.has('s') || this.keys.has('S')) blueMove += 1;
     } else {
-      if (this.keys.has('w') || this.keys.has('W') || this.keys.has('2')) blueMove -= 1;
-      if (this.keys.has('s') || this.keys.has('S') || this.keys.has('8')) blueMove += 1;
-      if (this.keys.has('ArrowUp')) redMove -= 1;
-      if (this.keys.has('ArrowDown')) redMove += 1;
+      // 2P mode: W/S for Blue, D-Pad for Red
+      if (this.keys.has('w') || this.keys.has('W')) blueMove -= 1;
+      if (this.keys.has('s') || this.keys.has('S')) blueMove += 1;
+      if (dpadUp) redMove -= 1;
+      if (dpadDown) redMove += 1;
     }
 
     if (Math.abs(this.pointerDragVel) > 0.01) {
@@ -734,13 +742,6 @@ class FoosballKaiApp {
 
     blueMove = Math.max(-1, Math.min(1, blueMove));
     redMove = Math.max(-1, Math.min(1, redMove));
-
-    this.el.btnBlueUp.classList.toggle('pressed', blueMove < -0.15);
-    this.el.btnBlueDown.classList.toggle('pressed', blueMove > 0.15);
-    if (this.settings.mode === '2p') {
-      this.el.btnRedUp.classList.toggle('pressed', redMove < -0.15);
-      this.el.btnRedDown.classList.toggle('pressed', redMove > 0.15);
-    }
 
     return { blueMove, redMove };
   }

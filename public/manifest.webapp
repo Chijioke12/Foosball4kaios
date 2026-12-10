@@ -1,14 +1,19 @@
 {
   "version": "1.0.0",
   "name": "Toy Foosball",
-  "description": "A cartoon toy foosball table game built for KaiOS with D-pad, keypad, and touch controls.",
+  "description": "A cartoon toy foosball table game built for KaiOS with D-pad, keypad, and auto-kick gameplay.",
   "launch_path": "/index.html",
+  "origin": "app://toy-foosball.kaios.app",
   "type": "web",
+  "icons": {
+    "56": "/icons/icon-56.png",
+    "112": "/icons/icon-112.png"
+  },
   "developer": {
     "name": "Toy Table Arcade"
   },
   "default_locale": "en-US",
-  "orientation": ["landscape", "portrait"],
+  "orientation": ["landscape"],
   "fullscreen": true,
   "cursor": false
 }
