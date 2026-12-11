@@ -510,8 +510,9 @@ function generatePlayerSprites(team) {
 }
 
 function generateLauncherIcons() {
-  // Generate 4x supersampled (448x448) rounded-square cartoon foosball medallion, then scale to 112x112 & 56x56
+  // Generate 4x supersampled (448x448) rounded-square cartoon foosball medallion, then scale cleanly to 112x112 & 56x56
   const S = 112;
+  const SS = S * 4;
   const frameGrad = path.join(tmpDir, 'icon-wood.png');
   const frameMask = path.join(tmpDir, 'icon-mask.png');
   const frameCut = path.join(tmpDir, 'icon-wood-cut.png');
@@ -519,34 +520,38 @@ function generateLauncherIcons() {
   const master112 = path.join(iconsDir, 'icon-112.png');
   const master56 = path.join(iconsDir, 'icon-56.png');
 
-  runConvert(['-size', '448x448', 'gradient:#d96b27-#8b360d', `PNG32:${frameGrad}`]);
-  renderMvgSprite(
-    frameMask,
-    S,
-    S,
-    `fill '#ffffff' stroke 'none' roundrectangle 4,4 108,108 24,24`,
-    4
-  );
+  runConvert(['-size', `${SS}x${SS}`, 'gradient:#d96b27-#8b360d', `PNG32:${frameGrad}`]);
+
+  // Render mask & overlay at full 448x448 (scale 4,4) WITHOUT premature downscaling so they match frameGrad dimensions!
+  runConvert([
+    '-size',
+    `${SS}x${SS}`,
+    'xc:none',
+    '-draw',
+    `scale 4,4\nfill '#ffffff' stroke 'none' roundrectangle 2,2 110,110 24,24`,
+    `PNG32:${frameMask}`,
+  ]);
+
   runConvert([frameGrad, frameMask, '-compose', 'CopyOpacity', '-composite', `PNG32:${frameCut}`]);
 
   const cmds = [
     // Outer cartoon ink border & warm inner bevel
-    `fill 'none' stroke '#261006' stroke-width 4 roundrectangle 4,4 108,108 24,24`,
-    `fill 'none' stroke 'rgba(255,212,163,0.45)' stroke-width 2.5 roundrectangle 8,8 104,104 20,20`,
+    `fill 'none' stroke '#261006' stroke-width 4 roundrectangle 2,2 110,110 24,24`,
+    `fill 'none' stroke 'rgba(255,212,163,0.45)' stroke-width 2.5 roundrectangle 6,6 106,106 20,20`,
     // Inner dark pit lip
-    `fill '#3f1907' stroke '#1f0b03' stroke-width 2.5 roundrectangle 14,14 98,98 16,16`,
+    `fill '#3f1907' stroke '#1f0b03' stroke-width 2.5 roundrectangle 12,12 100,100 16,16`,
     // Lush green pitch field inside
-    `fill '#2f9446' stroke 'none' roundrectangle 16,16 96,96 14,14`,
+    `fill '#2f9446' stroke 'none' roundrectangle 14,14 98,98 14,14`,
     // Subtle center turf stripe
-    `fill '#38a852' stroke 'none' rectangle 38,16 74,96`,
+    `fill '#38a852' stroke 'none' rectangle 38,14 74,98`,
     // Re-mask inner field rounded corners cleanly via stroke
-    `fill 'none' stroke '#1f0b03' stroke-width 2.5 roundrectangle 15,15 97,97 15,15`,
+    `fill 'none' stroke '#1f0b03' stroke-width 2.5 roundrectangle 13,13 99,99 15,15`,
     // Crisp white pitch center line & circle
-    `fill 'none' stroke 'rgba(255,255,255,0.92)' stroke-width 3 line 56,17 56,95`,
+    `fill 'none' stroke 'rgba(255,255,255,0.92)' stroke-width 3 line 56,15 56,97`,
     `fill 'none' stroke 'rgba(255,255,255,0.92)' stroke-width 3 circle 56,56 75,56`,
     // Chrome foosball rods behind left Blue & right Red players
-    `fill '#cbd5e1' stroke '#18100c' stroke-width 1.8 rectangle 30,8 37,104`,
-    `fill '#cbd5e1' stroke '#18100c' stroke-width 1.8 rectangle 75,8 82,104`,
+    `fill '#cbd5e1' stroke '#18100c' stroke-width 1.8 rectangle 30,6 37,106`,
+    `fill '#cbd5e1' stroke '#18100c' stroke-width 1.8 rectangle 75,6 82,106`,
     // Drop shadows
     `fill 'rgba(10,35,14,0.42)' stroke 'none' ellipse 35,47 10,13 0,360`,
     `fill 'rgba(10,35,14,0.42)' stroke 'none' ellipse 79,68 10,13 0,360`,
@@ -571,7 +576,14 @@ function generateLauncherIcons() {
     `fill '#1e293b' stroke 'none' circle 51.5,62 53.5,62`,
   ];
 
-  renderMvgSprite(iconOverlay, S, S, cmds.join('\n'), 4);
+  runConvert([
+    '-size',
+    `${SS}x${SS}`,
+    'xc:none',
+    '-draw',
+    `scale 4,4\n${cmds.join('\n')}`,
+    `PNG32:${iconOverlay}`,
+  ]);
 
   runConvert([
     frameCut,
@@ -586,7 +598,18 @@ function generateLauncherIcons() {
     `PNG32:${master112}`,
   ]);
 
-  runConvert([master112, '-filter', 'Lanczos', '-resize', '56x56!', `PNG32:${master56}`]);
+  runConvert([
+    frameCut,
+    iconOverlay,
+    '-compose',
+    'Over',
+    '-composite',
+    '-filter',
+    'Lanczos',
+    '-resize',
+    '56x56!',
+    `PNG32:${master56}`,
+  ]);
 }
 
 function generateOggAudio() {
