@@ -1,15 +1,80 @@
-// Web Audio API cartoon sound synthesizer (zero external audio files needed for KaiOS)
+// Pre-compiled OGG Vorbis audio playback with Web Audio API decoding & HTMLAudioElement fallback
+// Optimized for KaiOS Firefox 48 (uses XHR arraybuffer + callback decodeAudioData for app:// support).
 
 const MUTE_KEY = 'toy_foosball_muted';
+
+const AUDIO_FILES = {
+  click: './audio/click.ogg',
+  knock: './audio/knock.ogg',
+  kick: './audio/kick.ogg',
+  whistle: './audio/whistle.ogg',
+  goalBlue: './audio/goal-blue.ogg',
+  goalRed: './audio/goal-red.ogg',
+  victory: './audio/victory.ogg',
+  defeat: './audio/defeat.ogg',
+};
 
 class SoundFX {
   constructor() {
     this.ctx = null;
+    this.buffers = {};
+    this.rawBytes = {};
+    this.loadingStarted = false;
+    this.htmlPools = {};
     this.muted = false;
     try {
       this.muted = localStorage.getItem(MUTE_KEY) === '1';
     } catch {
       this.muted = false;
+    }
+    this.preloadAll();
+  }
+
+  preloadAll() {
+    if (this.loadingStarted) return;
+    this.loadingStarted = true;
+
+    const keys = Object.keys(AUDIO_FILES);
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const url = AUDIO_FILES[key];
+      this.loadArrayBuffer(key, url);
+    }
+  }
+
+  loadArrayBuffer(key, url) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.responseType = 'arraybuffer';
+      xhr.onload = () => {
+        if ((xhr.status === 0 || (xhr.status >= 200 && xhr.status < 300)) && xhr.response) {
+          this.rawBytes[key] = xhr.response;
+          if (this.ctx) {
+            this.decodeKey(key);
+          }
+        }
+      };
+      xhr.onerror = () => {};
+      xhr.send();
+    } catch {
+      // fallback to HTMLAudioElement on play
+    }
+  }
+
+  decodeKey(key) {
+    if (!this.ctx || this.buffers[key] || !this.rawBytes[key]) return;
+    try {
+      const copy = this.rawBytes[key].slice(0);
+      this.ctx.decodeAudioData(
+        copy,
+        (decoded) => {
+          this.buffers[key] = decoded;
+        },
+        () => {}
+      );
+    } catch {
+      // ignore decode error
     }
   }
 
@@ -20,6 +85,10 @@ class SoundFX {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
+        const keys = Object.keys(this.rawBytes);
+        for (let i = 0; i < keys.length; i++) {
+          this.decodeKey(keys[i]);
+        }
       }
       if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
         const p = this.ctx.resume();
@@ -50,135 +119,83 @@ class SoundFX {
     return this.muted;
   }
 
-  playClick() {
+  playBuffer(key, volume = 0.85, rate = 1) {
+    if (this.muted) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(260, now + 0.055);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.065);
+    const buf = ctx ? this.buffers[key] : null;
+
+    if (ctx && buf) {
+      try {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        gain.gain.value = Math.max(0.05, Math.min(1, volume));
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch {
+        // fall through to HTMLAudio fallback
+      }
+    }
+
+    // Fallback: lightweight pooled HTMLAudioElement for instant OGG playback
+    this.playHtmlFallback(key, volume);
+  }
+
+  playHtmlFallback(key, volume) {
+    try {
+      const url = AUDIO_FILES[key];
+      if (!url) return;
+      if (!this.htmlPools[key]) {
+        this.htmlPools[key] = [new Audio(url), new Audio(url)];
+      }
+      const pool = this.htmlPools[key];
+      let chosen = pool[0];
+      for (let i = 0; i < pool.length; i++) {
+        if (pool[i].paused || pool[i].ended) {
+          chosen = pool[i];
+          break;
+        }
+      }
+      chosen.volume = Math.max(0.05, Math.min(1, volume));
+      chosen.currentTime = 0;
+      const playPromise = chosen.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } catch {
+      // ignore audio errors
+    }
+  }
+
+  playClick() {
+    this.playBuffer('click', 0.55, 1);
   }
 
   playWoodKnock(intensity = 0.7) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const vol = Math.min(0.24, Math.max(0.04, intensity * 0.2));
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(210 + intensity * 70, now);
-    osc.frequency.exponentialRampToValueAtTime(85, now + 0.065);
-    gain.gain.setValueAtTime(vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.075);
+    const vol = Math.min(0.9, Math.max(0.25, 0.3 + intensity * 0.55));
+    const rate = 0.94 + intensity * 0.14;
+    this.playBuffer('knock', vol, rate);
   }
 
   playPlasticKick(power = 0.8) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(360 + power * 180, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + 0.07);
-    gain.gain.setValueAtTime(Math.min(0.18, 0.08 + power * 0.08), now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
+    const vol = Math.min(0.95, Math.max(0.35, 0.4 + power * 0.5));
+    const rate = 0.92 + power * 0.18;
+    this.playBuffer('kick', vol, rate);
   }
 
   playWhistle() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(2650, now);
-    osc.frequency.setValueAtTime(2820, now + 0.06);
-
-    lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(38, now);
-    lfoGain.gain.setValueAtTime(95, now);
-
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.025);
-    gain.gain.setValueAtTime(0.11, now + 0.22);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    lfo.start(now);
-    osc.start(now);
-    lfo.stop(now + 0.33);
-    osc.stop(now + 0.33);
+    this.playBuffer('whistle', 0.68, 1);
   }
 
   playGoal(isBlueGoal) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = isBlueGoal ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 349.23, 293.66];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = isBlueGoal ? 'triangle' : 'sawtooth';
-      const t = now + i * 0.085;
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(isBlueGoal ? 0.14 : 0.07, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.23);
-    });
+    this.playBuffer(isBlueGoal ? 'goalBlue' : 'goalRed', 0.82, 1);
   }
 
   playVictory(won) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = won
-      ? [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5]
-      : [392, 349.23, 329.63, 261.63];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      const t = now + i * 0.11;
-      const dur = i === notes.length - 1 ? 0.38 : 0.14;
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.15, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + dur + 0.02);
-    });
+    this.playBuffer(won ? 'victory' : 'defeat', 0.85, 1);
   }
 }
 
