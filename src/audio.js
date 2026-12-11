@@ -79,7 +79,6 @@ class SoundFX {
   }
 
   ensureContext() {
-    if (this.muted) return null;
     try {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -114,6 +113,7 @@ class SoundFX {
       // ignore storage errors
     }
     if (!this.muted) {
+      this.ensureContext();
       this.playClick();
     }
     return this.muted;
@@ -124,7 +124,7 @@ class SoundFX {
     const ctx = this.ensureContext();
     const buf = ctx ? this.buffers[key] : null;
 
-    if (ctx && buf) {
+    if (ctx && buf && ctx.state === 'running') {
       try {
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();

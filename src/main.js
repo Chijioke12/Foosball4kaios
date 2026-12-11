@@ -2,7 +2,7 @@
 
 import './style.css';
 import { soundFX } from './audio.js';
-import { createMatchState, stepMatch } from './engine.js';
+import { createMatchState, stepMatch, triggerTeamKick } from './engine.js';
 import { renderGame } from './renderer.js';
 
 const STATS_KEY = 'toy_foosball_stats';
@@ -108,6 +108,8 @@ class FoosballKaiApp {
     this.pointerDragActive = false;
     this.lastPointerY = 0;
     this.pointerDragVel = 0;
+    this.goalBannerTimerId = null;
+    this.gameOverTimerId = null;
 
     this.buildDOM();
     this.bindEvents();
@@ -408,6 +410,17 @@ class FoosballKaiApp {
     // KaiOS Hardware Keypad & D-Pad Events
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => this.onKeyUp(e));
+
+    // Ensure Web Audio context is unlocked on first user interaction gesture (Firefox 48 safe)
+    const unlockAudio = () => {
+      soundFX.ensureContext();
+      window.removeEventListener('mousedown', unlockAudio, false);
+      window.removeEventListener('touchstart', unlockAudio, false);
+      window.removeEventListener('keydown', unlockAudio, false);
+    };
+    window.addEventListener('mousedown', unlockAudio, false);
+    window.addEventListener('touchstart', unlockAudio, false);
+    window.addEventListener('keydown', unlockAudio, false);
   }
 
   toggleDpadMode() {
@@ -500,6 +513,12 @@ class FoosballKaiApp {
 
     this.keys.add(key);
 
+    // Optional manual forward kick if player presses forward direction (RIGHT) or Space
+    const dir = this.mapLogicalDir(key);
+    if ((dir === 'RIGHT' && this.settings.mode === '1p') || key === ' ') {
+      triggerTeamKick(this.match, 'blue', 1, (ev) => this.handleEngineEvent(ev));
+    }
+
     if (key === 'Enter' || key === '5' || key === 'p' || key === 'P' || key === 'Escape' || key === 'Backspace') {
       e.preventDefault();
       soundFX.playClick();
@@ -586,7 +605,24 @@ class FoosballKaiApp {
     });
   }
 
+  clearTransientTimers() {
+    if (this.goalBannerTimerId) {
+      clearTimeout(this.goalBannerTimerId);
+      this.goalBannerTimerId = null;
+    }
+    if (this.gameOverTimerId) {
+      clearTimeout(this.gameOverTimerId);
+      this.gameOverTimerId = null;
+    }
+    if (this.el && this.el.goalBanner) {
+      this.el.goalBanner.classList.remove('visible');
+    }
+  }
+
   setState(nextState) {
+    if (nextState !== 'PLAYING') {
+      this.clearTransientTimers();
+    }
     this.state = nextState;
     this.keys.clear();
     this.navIndex = 0;
@@ -599,6 +635,7 @@ class FoosballKaiApp {
   }
 
   startNewMatch() {
+    this.clearTransientTimers();
     soundFX.ensureContext();
     soundFX.playWhistle();
     this.match = createMatchState(this.settings);
@@ -628,7 +665,9 @@ class FoosballKaiApp {
           }
           saveStats(this.stats);
         }
-        setTimeout(() => {
+        if (this.gameOverTimerId) clearTimeout(this.gameOverTimerId);
+        this.gameOverTimerId = setTimeout(() => {
+          this.gameOverTimerId = null;
           if (this.state === 'PLAYING' && this.match.winner) {
             soundFX.playVictory(ev.winner === 'blue');
             this.setState('GAME_OVER');
@@ -642,7 +681,9 @@ class FoosballKaiApp {
     const banner = this.el.goalBanner;
     banner.textContent = team === 'blue' ? 'BLUE GOAL!' : 'RED GOAL!';
     banner.className = `goal-banner ${team} visible`;
-    setTimeout(() => {
+    if (this.goalBannerTimerId) clearTimeout(this.goalBannerTimerId);
+    this.goalBannerTimerId = setTimeout(() => {
+      this.goalBannerTimerId = null;
       banner.classList.remove('visible');
     }, 1350);
   }
@@ -737,9 +778,9 @@ class FoosballKaiApp {
       if (dpadUp || this.keys.has('w') || this.keys.has('W')) blueMove -= 1;
       if (dpadDown || this.keys.has('s') || this.keys.has('S')) blueMove += 1;
     } else {
-      // 2P mode: W/S for Blue, D-Pad for Red
-      if (this.keys.has('w') || this.keys.has('W')) blueMove -= 1;
-      if (this.keys.has('s') || this.keys.has('S')) blueMove += 1;
+      // 2P mode: W/S or keypad 1/7 for Blue, D-Pad for Red
+      if (this.keys.has('w') || this.keys.has('W') || this.keys.has('1')) blueMove -= 1;
+      if (this.keys.has('s') || this.keys.has('S') || this.keys.has('7')) blueMove += 1;
       if (dpadUp) redMove -= 1;
       if (dpadDown) redMove += 1;
     }

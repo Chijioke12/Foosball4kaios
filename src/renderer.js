@@ -188,8 +188,9 @@ function drawBall(ctx, ball) {
   ctx.translate(ball.x, ball.y);
   ctx.rotate(ball.rot);
 
+  const drawSize = TABLE.ballRadius * 2.4;
   if (isSpriteReady(sprites.ball)) {
-    ctx.drawImage(sprites.ball, -25, -25, 50, 50);
+    ctx.drawImage(sprites.ball, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
   } else {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -243,10 +244,10 @@ function drawRodAndPlayers(ctx, rod) {
     }
 
     if (playerReady) {
-      ctx.drawImage(playerImg, tx - 20, ty - 28, 40, 56);
+      ctx.drawImage(playerImg, tx - 18, ty - 26, 36, 52);
     } else {
       ctx.fillStyle = fallbackColor;
-      ctx.fillRect(tx - 13, ty - 20, 26, 40);
+      ctx.fillRect(tx - 12, ty - 19, 24, 38);
     }
   }
 }
